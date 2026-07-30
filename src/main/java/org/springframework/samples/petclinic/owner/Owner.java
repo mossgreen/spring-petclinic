@@ -173,4 +173,16 @@ public class Owner extends Person {
 		pet.addVisit(visit);
 	}
 
+	public void removeVisit(Integer petId, Integer visitId) {
+
+		Assert.notNull(petId, "Pet identifier must not be null!");
+		Assert.notNull(visitId, "Visit identifier must not be null!");
+
+		Pet pet = getPet(petId);
+
+		Assert.notNull(pet, "Invalid Pet identifier!");
+
+		pet.getVisits().removeIf(v -> Objects.equals(v.getId(), visitId));
+	}
+
 }
