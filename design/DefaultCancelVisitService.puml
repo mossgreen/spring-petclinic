@@ -1,0 +1,32 @@
+@startuml
+' @package org.springframework.samples.petclinic.owner.service
+
+' @disc-entities resolver strategy family + reused domain types
+class CancellationResult <<@class:org.springframework.samples.petclinic.owner.entity.CancellationResult>>
+class CancellationFeePolicy <<interface>> <<@permits:StandardCancellationFee,ClinicInitiatedFee>> {
+  + feeFor(hoursUntilVisit: long): BigDecimal
+}
+class StandardCancellationFee <<@class:org.springframework.samples.petclinic.owner.service.StandardCancellationFee>>
+class ClinicInitiatedFee <<class>>
+
+' @disc-classification CREATE (no stereotype), REUSE (@class), REGEN (@regen), UPDATE (@class + +methods)
+participant DefaultCancelVisitService <<@regen:org.springframework.samples.petclinic.owner.service.DefaultCancelVisitService>>
+participant CancellationFeePolicyResolver
+participant OwnerLoader <<@class:org.springframework.samples.petclinic.owner.service.OwnerLoader>>
+participant CancellationGuard <<@class:org.springframework.samples.petclinic.owner.service.CancellationGuard>>
+participant Owner <<@class:org.springframework.samples.petclinic.owner.Owner>>
+participant OwnerRepository <<@class:org.springframework.samples.petclinic.owner.OwnerRepository>>
+
+[*] -> DefaultCancelVisitService : cancel(ownerId, petId, visitId, initiator)
+DefaultCancelVisitService -> OwnerLoader : load(ownerId)
+DefaultCancelVisitService <-- OwnerLoader : owner : Owner
+DefaultCancelVisitService -> CancellationGuard : check(owner, petId, visitId)
+DefaultCancelVisitService <-- CancellationGuard : hoursUntilVisit : long
+DefaultCancelVisitService -> CancellationFeePolicyResolver : resolve(initiator)
+CancellationFeePolicyResolver --> DefaultCancelVisitService : strategy : CancellationFeePolicy
+DefaultCancelVisitService -> CancellationFeePolicy : feeFor(hoursUntilVisit)
+DefaultCancelVisitService <-- CancellationFeePolicy : fee : BigDecimal
+DefaultCancelVisitService -> Owner : removeVisit(petId, visitId)
+DefaultCancelVisitService -> OwnerRepository : save(owner)
+DefaultCancelVisitService --> [*] : result : CancellationResult
+@enduml
