@@ -31,13 +31,16 @@ class DefaultCancelVisitServiceTest {
 	private CancellationGuard cancellationGuard;
 
 	@Mock
-	private CancellationFeePolicy cancellationFeePolicy;
+	private CancellationFeePolicyResolver cancellationFeePolicyResolver;
 
 	@Mock
 	private OwnerRepository ownerRepository;
 
 	@Mock
 	private Owner owner;
+
+	@Mock
+	private CancellationFeePolicy strategy;
 
 	private Integer ownerId;
 
@@ -60,11 +63,11 @@ class DefaultCancelVisitServiceTest {
 		ownerId = 1;
 		petId = 2;
 		visitId = 3;
-		initiator = "OWNER";
+		initiator = "owner";
 		hoursUntilVisit = 72L;
 		fee = new BigDecimal("0.00");
-		defaultCancelVisitService = new DefaultCancelVisitService(ownerLoader, cancellationGuard, cancellationFeePolicy,
-				ownerRepository);
+		defaultCancelVisitService = new DefaultCancelVisitService(ownerLoader, cancellationGuard,
+				cancellationFeePolicyResolver, ownerRepository);
 	}
 
 	@Nested
@@ -74,7 +77,8 @@ class DefaultCancelVisitServiceTest {
 		void setUp() {
 			when(ownerLoader.load(any())).thenReturn(owner);
 			when(cancellationGuard.check(any(), any(), any())).thenReturn(hoursUntilVisit);
-			when(cancellationFeePolicy.feeFor(anyLong())).thenReturn(fee);
+			when(cancellationFeePolicyResolver.resolve(any())).thenReturn(strategy);
+			when(strategy.feeFor(anyLong())).thenReturn(fee);
 			result = defaultCancelVisitService.cancel(ownerId, petId, visitId, initiator);
 		}
 
@@ -89,8 +93,13 @@ class DefaultCancelVisitServiceTest {
 		}
 
 		@Test
+		void shouldResolveFeePolicy() {
+			verify(cancellationFeePolicyResolver).resolve(initiator);
+		}
+
+		@Test
 		void shouldComputeFee() {
-			verify(cancellationFeePolicy).feeFor(hoursUntilVisit);
+			verify(strategy).feeFor(hoursUntilVisit);
 		}
 
 		@Test
