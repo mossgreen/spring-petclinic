@@ -14,15 +14,15 @@ public class DefaultCancelVisitService implements CancelVisitService {
 
 	private final CancellationGuard cancellationGuard;
 
-	private final CancellationFeePolicy cancellationFeePolicy;
+	private final CancellationFeePolicyResolver cancellationFeePolicyResolver;
 
 	private final OwnerRepository ownerRepository;
 
 	public DefaultCancelVisitService(OwnerLoader ownerLoader, CancellationGuard cancellationGuard,
-			CancellationFeePolicy cancellationFeePolicy, OwnerRepository ownerRepository) {
+			CancellationFeePolicyResolver cancellationFeePolicyResolver, OwnerRepository ownerRepository) {
 		this.ownerLoader = ownerLoader;
 		this.cancellationGuard = cancellationGuard;
-		this.cancellationFeePolicy = cancellationFeePolicy;
+		this.cancellationFeePolicyResolver = cancellationFeePolicyResolver;
 		this.ownerRepository = ownerRepository;
 	}
 
@@ -30,7 +30,8 @@ public class DefaultCancelVisitService implements CancelVisitService {
 	public CancellationResult cancel(Integer ownerId, Integer petId, Integer visitId, String initiator) {
 		Owner owner = ownerLoader.load(ownerId);
 		long hoursUntilVisit = cancellationGuard.check(owner, petId, visitId);
-		BigDecimal fee = cancellationFeePolicy.feeFor(hoursUntilVisit);
+		CancellationFeePolicy strategy = cancellationFeePolicyResolver.resolve(initiator);
+		BigDecimal fee = strategy.feeFor(hoursUntilVisit);
 		owner.removeVisit(petId, visitId);
 		ownerRepository.save(owner);
 		return new CancellationResult(fee, initiator);
